@@ -1,52 +1,48 @@
 # vskedhuman
 ## Describe the human body using the Java programming language from the perspective of the five fundamental anatomical regions.
 
-human emulator with java  
-
-Physiological systems (e.g., cardiovascular, respiratory)  
-Neural activity (e.g., simplified neural networks)  
-Pharmacokinetics (the distribution of drugs in the body)  
-Human movement and biomechanics  
-Virtual patients (for medical education or simulation)  
+ATCG作为基础符号
+使用4进制来建立一个编译器，重新设计一套类似于cpu,内存，硬盘这样的架构，但不是这种架构。要按真实遗传信息如何存储，如何读取来写。
 
 
-## 20260602
-add dna base class A, C, G, T  
-A & T has 2 hydrogen bonds
-C & G has 3 hydrogen bonds more tight than 2 hydrogen bonds
+你的构想要素	现实对应概念	当前实现程度与类比
+ATCG作为基础符号	DNA碱基序列	✅ 已实现。ATCG是分子计算的基本“字母”www.volcengine.com。
+将ATCG映射为0/1	二进制编码与数据存储	✅ 已实现。科学家已开发高效算法将DNA序列转换为二进制数据（如64位整数）用于存储www.volcengine.com，甚至用DNA存储了图片、视频www.genomics.cn。
+编写“汇编程序”	DNA链置换反应	🔄 部分实现。这是DNA计算的主要机制。通过设计特定的DNA单链，可以让它们像“逻辑门”一样进行计算，实现简单的逻辑运算和信号放大www.microsoft.com。
+设计“编译器”	DNA序列编译器/设计器	🔄 初步实现。已有研究团队开发了工具，能将高级指令（如“如果检测到癌症就产生药物”）自动编译成可执行的DNA序列epaper.hljnews.cn +1。
+“解释出单词”	功能元件（如启动子、终止子）	✅ 已实现。特定的DNA序列（如启动子、终止子）确实像“单词”一样有特定功能，可以被“读取”和“组装”tech.sina.cn。
+“文章内容”	生物电路/分子机器	🔄 部分实现。由多个功能元件组成的DNA系统，可以执行复杂的逻辑行为，如制作“分子计时器”epaper.hljnews.cn或对细胞进行编程tech.sina.cn。
 
-这四个字母可以认为是四个汉字笔画。如横竖撇捺
 
-every 3 letters construct a word called Codon.
+碱基	2比特二进制	十六进制	说明
+A	00	0	腺嘌呤
+C	01	1	胞嘧啶
+G	10	2	鸟嘌呤
+T	11	3	胸腺嘧啶
 
-| DNA 上的 3 个字母 (源代码/密码子) | 细胞去仓库拿出的氨基酸 (实例化对象) | 该氨基酸的英文缩写 (方便人类记录) |
-| :--- | :--- | :--- |
-| **ATG** | 甲硫氨酸 | **Met** (Methionine) ⭐起始信号 |
-| **TTT, TTC** | 苯丙氨酸 | **Phe** (Phenylalanine) |
-| **TTA, TTG, CTT, CTC, CTA, CTG** | 亮氨酸 | **Leu** (Leucine) |
-| **ATT, ATC, ATA** | 异亮氨酸 | **Ile** (Isoleucine) |
-| **GTT, GTC, GTA, GTG** | 缬氨酸 | **Val** (Valine) |
-| **TCT, TCC, TCA, TCG, AGT, AGC** | 丝氨酸 | **Ser** (Serine) |
-| **CCT, CCC, CCA, CCG** | 脯氨酸 | **Pro** (Proline) |
-| **ACT, ACC, ACA, ACG** | 苏氨酸 | **Thr** (Threonine) |
-| **GCT, GCC, GCA, GCG** | 丙氨酸 | **Ala** (Alanine) |
-| **TAT, TAC** | 酪氨酸 | **Tyr** (Tyrosine) |
-| **CAT, CAC** | 组氨酸 | **His** (Histidine) |
-| **CAA, CAG** | 谷氨酰胺 | **Gln** (Glutamine) |
-| **AAT, AAC** | 天冬酰胺 | **Asn** (Asparagine) |
-| **AAA, AAG** | 赖氨酸 | **Lys** (Lysine) |
-| **GAT, GAC** | 天冬氨酸 | **Asp** (Aspartic acid) |
-| **GAA, GAG** | 谷氨酸 | **Glu** (Glutamic acid) |
-| **TGT, TGC** | 半胱氨酸 | **Cys** (Cysteine) |
-| **TGG** | 色氨酸 | **Trp** (Tryptophan) |
-| **CGT, CGC, CGA, CGG, AGA, AGG** | 精氨酸 | **Arg** (Arginine) |
-| **GGT, GGC, GGA, GGG** | 甘氨酸 | **Gly** (Glycine) |
-| **TAA, TAG, TGA** | ⛔ **终止信号** (不拿氨基酸，停止合成) | **Stop** |
 
-## 20251104
-add human id and name
-init project use java language
+问题	答案
+能用4进制表示ATCG吗？	✅ 完全可以，这是标准做法（每碱基2比特）
+数学上是否优雅？	✅ 非常优雅，互补配对恰好是按位取反
+能直接照搬吗？	⚠️ 需加入生物约束（GC含量、同聚物、发夹）
+对编译器开发的价值？	✅ 高——高效存储、快速模拟、兼容主流工具
 
-### TODO list
-Human body → Organ systems → Organs → Tissues → Cells  
 
+┌─────────────────────────────────────────┐
+│  第四层：执行/模拟器（反应网络模拟）      │
+├─────────────────────────────────────────┤
+│  第三层：编译器（高级描述 → DNA序列）     │
+├─────────────────────────────────────────┤
+│  第二层：语法/规则引擎（约束检查、组装）   │
+├─────────────────────────────────────────┤
+│  第一层：核心数据层（4进制序列、位运算）   │
+└─────────────────────────────────────────┘
+
+
+
+阶段	目标	预计工作量
+v0.1	核心数据层跑通：4进制打包、互补、序列读写	1-2周
+v0.2	实现简单“程序”：能编译 TRANSCRIBE(某基因) 这类指令	2-3周
+v0.3	实现一个逻辑门（如AND门）的编译与模拟	1个月
+v0.4	加入反应动力学模拟（概率性、浓度参数）	2-3个月
+v1.0	支持自定义“单词库”加载（JSON/YAML配置）	持续迭代
