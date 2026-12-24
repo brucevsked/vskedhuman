@@ -7,8 +7,9 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * 4进制DNA序列：2比特/碱基，按小端序打包进 long[]
+ * 不可变的4进制DNA序列：2比特/碱基，按小端序打包进 long[]
  * 每个 long 存 32 个碱基（64位 / 2位），低位在前。
+ * 任何"修改"操作均返回新实例，因此可安全共享（如 BioWord 的元件序列）。
  */
 public class DnaSequence {
     private static final int BASES_PER_LONG = 32;
@@ -25,17 +26,17 @@ public class DnaSequence {
         this.length = seq.length();
         this.words = new long[wordCount(length)];
         for (int i = 0; i < length; i++) {
-            writeBase(i, Base.fromChar(seq.charAt(i)));
+            writeBase(words, i, Base.fromChar(seq.charAt(i)));
         }
     }
 
-    private DnaSequence(long[] words, int length) {
+    private DnaSequence(long[] words, int length, boolean trusted) {
         this.length = length;
-        this.words = Arrays.copyOf(words, wordCount(length));
+        this.words = trusted ? words : Arrays.copyOf(words, wordCount(length));
         clearTrailingBits();
     }
 
-    /** 空序列（每次返回新实例，避免共享可变状态） */
+    /** 空序列 */
     public static DnaSequence empty() {
         return new DnaSequence("");
     }
@@ -46,7 +47,7 @@ public class DnaSequence {
         if (length < 0 || length > words.length * BASES_PER_LONG) {
             throw new IllegalArgumentException("序列长度超出打包字容量: " + length);
         }
-        return new DnaSequence(words, length);
+        return new DnaSequence(words, length, false);
     }
 
     /** 从紧凑字节（4碱基/字节）读取序列 */
@@ -61,7 +62,7 @@ public class DnaSequence {
             int bits = (bytes[i / BASES_PER_BYTE] >>> shift) & Base.MASK;
             words[i / BASES_PER_LONG] |= (long) bits << ((i % BASES_PER_LONG) * Base.BITS);
         }
-        return new DnaSequence(words, length);
+        return new DnaSequence(words, length, true);
     }
 
     /** 从数据流读取：int 长度 + 打包字 */
@@ -75,7 +76,7 @@ public class DnaSequence {
         for (int i = 0; i < words.length; i++) {
             words[i] = in.readLong();
         }
-        return new DnaSequence(words, length);
+        return new DnaSequence(words, length, true);
     }
 
     /** 写出到数据流：int 长度 + 打包字 */
@@ -111,10 +112,13 @@ public class DnaSequence {
         return Base.fromBits((int) ((words[wordIdx] >>> offset) & BASE_MASK));
     }
 
-    /** 设置第 index 个碱基 */
-    public void setBase(int index, Base base) {
+    /** 返回替换第 index 个碱基后的新序列，原序列不变 */
+    public DnaSequence withBase(int index, Base base) {
         checkIndex(index);
-        writeBase(index, Objects.requireNonNull(base, "碱基不能为 null"));
+        Objects.requireNonNull(base, "碱基不能为 null");
+        long[] copy = Arrays.copyOf(words, words.length);
+        writeBase(copy, index, base);
+        return new DnaSequence(copy, length, true);
     }
 
     /** 读取第 wordIdx 个4进制打包字（32个碱基） */
@@ -123,19 +127,18 @@ public class DnaSequence {
         return words[wordIdx];
     }
 
-    /** 写入第 wordIdx 个4进制打包字，末字自动清除无效高位 */
-    public void setWord(int wordIdx, long packed) {
+    /** 返回替换第 wordIdx 个打包字后的新序列，末字无效高位自动清零 */
+    public DnaSequence withWord(int wordIdx, long packed) {
         checkWordIndex(wordIdx);
-        words[wordIdx] = packed;
-        if (wordIdx == words.length - 1) {
-            clearTrailingBits();
-        }
+        long[] copy = Arrays.copyOf(words, words.length);
+        copy[wordIdx] = packed;
+        return new DnaSequence(copy, length, true);
     }
 
-    private void writeBase(int index, Base base) {
+    private static void writeBase(long[] target, int index, Base base) {
         int wordIdx = index / BASES_PER_LONG;
         int offset = (index % BASES_PER_LONG) * Base.BITS;
-        words[wordIdx] = (words[wordIdx] & ~(BASE_MASK << offset))
+        target[wordIdx] = (target[wordIdx] & ~(BASE_MASK << offset))
                 | ((long) base.getBits() << offset);
     }
 
@@ -145,7 +148,7 @@ public class DnaSequence {
         for (int i = 0; i < words.length; i++) {
             comp[i] = words[i] ^ FULL_MASK;
         }
-        return new DnaSequence(comp, length);
+        return new DnaSequence(comp, length, true);
     }
 
     /** 反向互补链（双链DNA的核心操作）：位级打包生成 */
@@ -156,7 +159,7 @@ public class DnaSequence {
             int offset = (r % BASES_PER_LONG) * Base.BITS;
             rc[r / BASES_PER_LONG] |= (long) b.getBits() << offset;
         }
-        return new DnaSequence(rc, length);
+        return new DnaSequence(rc, length, true);
     }
 
     /** 快速序列匹配（用于模拟杂交） */
@@ -174,6 +177,21 @@ public class DnaSequence {
         return true;
     }
 
+    /** 目标子序列首次出现的位置，未找到返回 -1 */
+    public int indexOf(DnaSequence target) {
+        Objects.requireNonNull(target, "目标序列不能为 null");
+        if (target.length > length) return -1;
+        for (int i = 0; i + target.length <= length; i++) {
+            if (matches(target, i, 0, target.length)) return i;
+        }
+        return -1;
+    }
+
+    /** 是否包含目标子序列 */
+    public boolean contains(DnaSequence target) {
+        return indexOf(target) >= 0;
+    }
+
     /** 截取 [start, end) 子序列，位级拷贝 */
     public DnaSequence subSequence(int start, int end) {
         if (start < 0 || end < start || end > length) {
@@ -187,7 +205,7 @@ public class DnaSequence {
             int dstOffset = (i % BASES_PER_LONG) * Base.BITS;
             sub[i / BASES_PER_LONG] |= bits << dstOffset;
         }
-        return new DnaSequence(sub, len);
+        return new DnaSequence(sub, len, true);
     }
 
     /** 拼接两条链，返回新序列 */
@@ -202,7 +220,7 @@ public class DnaSequence {
             int dst = length + i;
             merged[dst / BASES_PER_LONG] |= getPackedBase(other.words, i) << ((dst % BASES_PER_LONG) * Base.BITS);
         }
-        return new DnaSequence(merged, total);
+        return new DnaSequence(merged, total, true);
     }
 
     public int length() {
